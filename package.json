@@ -1,0 +1,19 @@
+{
+  "name": "openproject",
+  "version": "1.0.0",
+  "description": "Civil Engineering Permit Application - AI-powered permit identification, discovery, and form filling",
+  "scripts": {
+    "client": "cd client && npm run dev",
+    "server": "cd server && npm run dev",
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "install:all": "npm install && cd client && npm install && cd ../server && npm install",
+    "build:client": "cd client && npm run build",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": ["civil engineering", "permits", "automation", "AI"],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
