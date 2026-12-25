@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { projectsAPI, permitsAPI, pipelineAPI } from '../apiClient';
+import { projectsAPI, permitsAPI, pipelineAPI, chatAPI } from '../apiClient';
+import ChatBox from '../components/ChatBox';
+import DocumentUpload from '../components/DocumentUpload';
 
 function ProjectDetail() {
   const { id } = useParams();
@@ -11,6 +13,9 @@ function ProjectDetail() {
   const [pipelineRunning, setPipelineRunning] = useState(false);
   const [error, setError] = useState('');
   const [pipelineResult, setPipelineResult] = useState(null);
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatSuccess, setChatSuccess] = useState(false);
+  const [chatMessage, setChatMessage] = useState('');
 
   useEffect(() => {
     loadProjectData();
@@ -58,6 +63,41 @@ function ProjectDetail() {
       } catch (err) {
         setError(err.message || 'Failed to delete project');
       }
+    }
+  };
+
+  const handleChatExtract = async (chatText) => {
+    try {
+      setChatLoading(true);
+      setError('');
+      setChatSuccess(false);
+
+      const result = await chatAPI.extractInfo(chatText, id);
+
+      // Update local project state
+      setProject(result.project);
+
+      // Set success message
+      const filledCount = result.formsFilled?.filter(f => f.filled).length || 0;
+      setChatMessage(
+        filledCount > 0
+          ? `${result.message} (${filledCount} form${filledCount !== 1 ? 's' : ''} filled)`
+          : result.message
+      );
+      setChatSuccess(true);
+
+      // Reload permits to show updated filled status
+      await loadProjectData();
+
+      // Show success message briefly
+      setTimeout(() => {
+        setChatSuccess(false);
+        setChatMessage('');
+      }, 5000);
+    } catch (err) {
+      setError(err.message || 'Failed to extract information from chat');
+    } finally {
+      setChatLoading(false);
     }
   };
 
@@ -129,6 +169,14 @@ function ProjectDetail() {
               </div>
             )}
         </div>
+
+        <ChatBox onExtractInfo={handleChatExtract} loading={chatLoading} />
+
+        {chatSuccess && (
+          <div className="success-message">
+            {chatMessage || 'Project information updated successfully! The details have been extracted from your chat.'}
+          </div>
+        )}
 
         {error && <div className="error-message">{error}</div>}
 
@@ -227,6 +275,8 @@ function ProjectDetail() {
             </div>
           )}
         </div>
+
+        <DocumentUpload projectId={id} />
       </div>
     </div>
   );

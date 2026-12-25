@@ -93,6 +93,69 @@ Please fill out all relevant fields in the permit form with this information.
 }
 
 /**
+ * Fill permit form using chat text instructions with Reducto
+ * @param {string} formUrl - URL of the permit form
+ * @param {string} chatText - Chat instructions from user
+ * @param {Object} projectData - Project context
+ * @returns {Object} Filled form data and download URL
+ */
+export const fillPermitFormWithChat = async (formUrl, chatText, projectData) => {
+  try {
+    // Create comprehensive input for Reducto combining chat and project context
+    const inputText = `
+Use the following information to fill out the permit form:
+
+USER INSTRUCTIONS:
+${chatText}
+
+PROJECT CONTEXT:
+- Project Name: ${projectData.name}
+- Project Type: ${projectData.project_type}
+- Scope: ${projectData.scope}
+- Location: ${projectData.location?.city || ''}, ${projectData.location?.state || ''}
+- Address: ${projectData.location?.address || ''}
+- County: ${projectData.location?.county || ''}
+- ZIP: ${projectData.location?.zip || ''}
+
+TECHNICAL SPECIFICATIONS:
+${Object.entries(projectData.technical_specs || {})
+  .map(([key, value]) => `- ${key.replace('_', ' ')}: ${value}`)
+  .join('\n')}
+
+Please fill out all relevant fields in the permit form with this information, prioritizing the user instructions above.
+`.trim();
+
+    // Run Reducto pipeline
+    const result = await client.pipeline.run({
+      input: inputText,
+      pipeline_id: REDUCTO_PIPELINE_ID,
+      metadata: {
+        form_url: formUrl,
+        source: 'chat',
+      },
+    });
+
+    return {
+      filled_data: mapProjectDataToFormFields(projectData),
+      download_url: result.output_url || null,
+      form_id: result.id || 'reducto-' + Date.now(),
+      result: result,
+    };
+  } catch (error) {
+    console.error('Reducto Chat Form Fill Error:', error.message || error);
+
+    // Return mock data if Reducto fails
+    console.warn('Reducto API error. Returning mock filled data.');
+    return {
+      filled_data: mapProjectDataToFormFields(projectData),
+      download_url: null,
+      form_id: 'mock-' + Date.now(),
+      mock: true,
+    };
+  }
+};
+
+/**
  * Map project data to form fields intelligently
  * @param {Object} projectData - Project information
  * @returns {Object} Field mappings

@@ -5,6 +5,7 @@ import projectsRouter from './routes/projects.js';
 import permitsRouter from './routes/permits.js';
 import pipelineRouter from './routes/pipeline.js';
 import userContextRouter from './routes/userContext.js';
+import chatRouter from './routes/chat.js';
 
 dotenv.config();
 
@@ -25,6 +26,7 @@ app.use('/api/projects', projectsRouter);
 app.use('/api/permits', permitsRouter);
 app.use('/api/pipeline', pipelineRouter);
 app.use('/api/user', userContextRouter);
+app.use('/api/chat', chatRouter);
 
 // Error handling middleware
 app.use((err, req, res, next) => {

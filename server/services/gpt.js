@@ -126,3 +126,65 @@ Return as JSON with this structure:
     throw new Error(`Failed to analyze documents: ${error.message}`);
   }
 };
+
+/**
+ * Extract project information from conversational chat text
+ * @param {string} chatText - User's chat messages
+ * @param {Object} existingProject - Current project data
+ * @returns {Object} Extracted information to merge with project
+ */
+export const extractProjectInfo = async (chatText, existingProject) => {
+  try {
+    const prompt = `You are analyzing a conversation about a civil engineering project. Extract any new or updated information that should be added to the project details.
+
+Current Project Information:
+${JSON.stringify(existingProject, null, 2)}
+
+User's Chat Messages:
+${chatText}
+
+Extract and return ONLY NEW or UPDATED information from the chat. If the chat doesn't mention something, don't include it in the response.
+
+Return as JSON with this structure (only include fields that were mentioned in the chat):
+{
+  "scope": "updated project description if mentioned",
+  "location": {
+    "address": "if mentioned",
+    "city": "if mentioned",
+    "county": "if mentioned",
+    "state": "if mentioned",
+    "zip": "if mentioned"
+  },
+  "technical_specs": {
+    "square_footage": "if mentioned",
+    "num_floors": "if mentioned",
+    "occupancy_type": "if mentioned",
+    "any_other_specs": "value"
+  }
+}`;
+
+    const response = await openai.chat.completions.create({
+      model: 'gpt-4-turbo-preview',
+      messages: [
+        {
+          role: 'system',
+          content: 'You are an expert at extracting structured information from conversational text. Always respond with valid JSON containing only the information that was actually mentioned.',
+        },
+        {
+          role: 'user',
+          content: prompt,
+        },
+      ],
+      temperature: 0.2,
+      response_format: { type: 'json_object' },
+    });
+
+    const extracted = JSON.parse(response.choices[0].message.content);
+    console.log('Extracted info from chat:', extracted);
+
+    return extracted;
+  } catch (error) {
+    console.error('GPT Chat Extraction Error:', error);
+    throw new Error(`Failed to extract information from chat: ${error.message}`);
+  }
+};

@@ -86,3 +86,11 @@ export const userContextAPI = {
     body: JSON.stringify(contextData),
   }),
 };
+
+// Chat API
+export const chatAPI = {
+  extractInfo: (chatText, projectId) => apiRequest('/api/chat/extract', {
+    method: 'POST',
+    body: JSON.stringify({ chatText, projectId }),
+  }),
+};
